@@ -22,7 +22,7 @@
 
 # Krill Usage
 
-非官方 Krill 额度查看工具，提供 VS Code 状态栏扩展和 Codex 桌面插件，用于查看套餐剩余额度与账户余额。
+非官方 Krill 额度查看工具，提供 VS Code 状态栏扩展、Codex 桌面插件和独立的 TrafficMonitor 插件，用于查看套餐剩余额度与账户余额。
 
 本项目由独立开发者维护，与 Krill 运营方无隶属、授权背书或官方支持关系。Krill 名称仅用于说明适配的服务。
 
@@ -31,7 +31,9 @@
 - **VS Code**：在状态栏查看额度，悬停查看详情，点击立即刷新。需要桌面版 VS Code 1.95+；安装与设置见下文。
 - **Codex**：通过本地 MCP 服务显示额度面板、刷新按钮和设置入口。需要支持插件与 MCP App 扩展入口的桌面应用，以及 Node.js 22+。邮箱密码登录及新增或替换 JWT 仅支持 Windows 10/11 与 .NET Framework 4.8 或更高的 4.x 版本；macOS/Linux 仅能使用已存凭据，不能完成首次 JWT 设置。详见 [Codex 插件说明](plugins/krill-usage/README.md)。
 
-两个客户端分别保存凭据，Codex 不会读取 VS Code SecretStorage 或浏览器凭据。`krill_jwt` 是账户登录凭据，不保证只读权限；不要发送到聊天、写入命令参数或提交到仓库。
+- **TrafficMonitor**：Windows x64 独立版，在任务栏显示套餐剩余额度或余额，关闭 VS Code 后仍自动刷新。构建、安装和登录见 [TrafficMonitor 插件说明](plugins/trafficmonitor/README.md)。
+
+三个客户端分别保存凭据，Codex 不会读取 VS Code SecretStorage 或浏览器凭据。`krill_jwt` 是账户登录凭据，不保证只读权限；不要发送到聊天、写入命令参数或提交到仓库。
 
 ## VS Code 扩展
 

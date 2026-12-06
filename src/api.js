@@ -1,6 +1,7 @@
 "use strict";
 
 const https = require("node:https");
+const { version, krillUserAgent = "Krill-Usage-VSCode" } = require("../package.json");
 const { API_URL, LOGIN_URL } = require("./constants");
 const { normalizeResponse } = require("./model");
 const { sanitizeJwt } = require("./jwt");
@@ -63,7 +64,7 @@ function requestText(url, { method = "GET", jwt = null, body = null, timeoutMs =
     const encoded = body === null ? null : Buffer.from(JSON.stringify(body), "utf8");
     const headers = {
       Accept: "application/json",
-      "User-Agent": `Krill-Usage-VSCode/${require("../package.json").version}`
+      "User-Agent": `${krillUserAgent}/${version}`
     };
     if (jwt) headers.Authorization = `Bearer ${jwt}`;
     if (encoded) {
@@ -81,7 +82,8 @@ function requestText(url, { method = "GET", jwt = null, body = null, timeoutMs =
     };
     let req;
     try {
-      req = https.request(url, { method, headers }, (response) => {
+      // Enforce server verification even if the parent disables Node’s TLS default.
+      req = https.request(url, { method, headers, rejectUnauthorized: true }, (response) => {
         const chunks = [];
         let bytes = 0;
         const maxBytes = 2 * 1024 * 1024;
