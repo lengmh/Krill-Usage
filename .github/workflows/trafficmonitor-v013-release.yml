@@ -1,0 +1,139 @@
+name: Publish TrafficMonitor v0.1.3
+on:
+  push:
+    branches: [release/trafficmonitor-v0.1.3]
+    paths: ['.github/workflows/trafficmonitor-v013-release.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: krill-trafficmonitor-v013
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: TrafficMonitor x64 build and smoke test
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: b311c3d21016325328e0128186c613adac93ea17
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Build package, test worker, and load the DLL
+        shell: pwsh
+        run: |
+          $node = Join-Path $env:ProgramFiles 'nodejs/node.exe'
+          if (!(Test-Path $node)) {
+            New-Item -ItemType Directory -Path (Split-Path $node) -Force | Out-Null
+            Copy-Item (Get-Command node.exe -CommandType Application).Source $node
+          }
+          $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'MSVC x64 toolchain not found' }
+          $batch = Join-Path $env:RUNNER_TEMP 'krill-trafficmonitor-build.cmd'
+          @"
+          @echo off
+          call "$vs\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b 1
+          powershell -NoProfile -ExecutionPolicy Bypass -File plugins/trafficmonitor/build.ps1 || exit /b 1
+          node --test plugins/trafficmonitor/worker.test.cjs || exit /b 1
+          pwsh -NoProfile -ExecutionPolicy Bypass -File plugins/trafficmonitor/smoke.ps1 || exit /b 1
+          "@ | Set-Content -Path $batch -Encoding ascii
+          cmd.exe /d /c $batch
+          if ($LASTEXITCODE -ne 0) { throw "TrafficMonitor validation failed ($LASTEXITCODE)" }
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: trafficmonitor-v013-x64
+          path: plugins/trafficmonitor/build/KrillUsage-TrafficMonitor-0.1.3-x64.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Verify ZIP and publish only TrafficMonitor
+    needs: [windows]
+    if: github.repository == 'lengmh/Krill-Usage' && github.ref == 'refs/heads/release/trafficmonitor-v0.1.3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: trafficmonitor-v013-x64
+          path: /tmp/krill-trafficmonitor-release
+      - name: Check ZIP contents and architecture
+        working-directory: /tmp/krill-trafficmonitor-release
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import struct
+          import zipfile
+
+          with zipfile.ZipFile("KrillUsage-TrafficMonitor-0.1.3-x64.zip") as z:
+              client = "plugins/KrillUsage/"
+              binaries = {"plugins/KrillUsage.dll", client + "KrillClient.exe"}
+              expected = binaries | {"README.md"} | {
+                  client + name for name in (
+                      "LICENSE", "NOTICE", "TrafficMonitor-SDK-LICENSE.txt",
+                      "worker.cjs", "package.json", "src/api.js", "src/model.js",
+                      "src/format.js", "src/constants.js", "src/jwt.js"
+                  )
+              }
+              names = [i.filename for i in z.infolist() if not i.is_dir()]
+              assert sorted(names) == sorted(expected), names
+              assert z.testzip() is None
+              assert z.read(client + "TrafficMonitor-SDK-LICENSE.txt").startswith(b"MIT License")
+              for name in binaries:
+                  data = z.read(name)
+                  assert data[:2] == b"MZ", name
+                  pe = struct.unpack_from("<I", data, 0x3c)[0]
+                  assert data[pe:pe+4] == b"PE\0\0", name
+                  assert struct.unpack_from("<H", data, pe+4)[0] == 0x8664, name
+          PY
+          sha256sum KrillUsage-TrafficMonitor-0.1.3-x64.zip > SHA256SUMS-trafficmonitor-v0.1.3.txt
+      - name: Verify uploaded draft bytes, publish as non-Latest
+        working-directory: /tmp/krill-trafficmonitor-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: lengmh/Krill-Usage
+          RELEASE_SOURCE: b311c3d21016325328e0128186c613adac93ea17
+          RELEASE_TAG: trafficmonitor-v0.1.3
+        run: |
+          set -euo pipefail
+          zip=KrillUsage-TrafficMonitor-0.1.3-x64.zip
+          checksums=SHA256SUMS-trafficmonitor-v0.1.3.txt
+          latest_before="$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)"
+          test "$latest_before" != "$RELEASE_TAG"
+          existing="$(gh api --paginate "repos/$GH_REPO/releases" --jq ".[] | select(.tag_name == \"$RELEASE_TAG\") | .id")"
+          test -z "$existing"
+          cat > notes.md <<'EOF'
+          Krill Usage for TrafficMonitor 的首个独立发布，仅提供 Windows x64 插件。不改动 VS Code 或 Codex 安装包。
+
+          - 在任务栏显示套餐剩余额度、重置日期或倒计时；悬停查看余额及套餐详情。
+          - 修复切换账号后沿用旧限流等待的问题；HTTPS 请求强制校验证书。
+          - Windows CI 已在官方 TrafficMonitor V1.85.1 x64 Lite 上验证成品 DLL 加载，并用模拟账号数据验证额度刷新、双行绘制和切换账号。未使用真实账户。
+
+          **安装：** 准备 64 位 TrafficMonitor、.NET Framework 4.8，以及安装在 `%ProgramFiles%\nodejs\node.exe` 的 Node.js 22 或更高版本。退出 TrafficMonitor，将 ZIP 中的 `plugins` 内容复制到 `TrafficMonitor.exe` 同级的 `plugins` 目录；启动后在「插件管理」打开 Krill Usage 选项。
+
+          [完整安装说明](https://github.com/lengmh/Krill-Usage/blob/b311c3d21016325328e0128186c613adac93ea17/plugins/trafficmonitor/README.md) · [对应源码与构建脚本](https://github.com/lengmh/Krill-Usage/tree/b311c3d21016325328e0128186c613adac93ea17)
+
+          感谢 @HR-Leo 在 #11 的原始贡献。
+          EOF
+          gh release create "$RELEASE_TAG" "$zip" "$checksums" --target "$RELEASE_SOURCE" \
+            --title "Krill Usage for TrafficMonitor v0.1.3 (Windows x64)" \
+            --notes-file notes.md --draft --latest=false
+          work="$(mktemp -d)"
+          gh release download "$RELEASE_TAG" --dir "$work" --pattern "$zip" --pattern "$checksums"
+          cmp "$zip" "$work/$zip"
+          cmp "$checksums" "$work/$checksums"
+          (cd "$work" && sha256sum --check "$checksums")
+          gh release edit "$RELEASE_TAG" --draft=false --latest=false
+          actual="$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --jq .object.sha)"
+          test "$actual" = "$RELEASE_SOURCE"
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$latest_before"
