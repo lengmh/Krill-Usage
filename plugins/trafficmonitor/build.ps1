@@ -7,8 +7,8 @@ $package = Join-Path $out plugins
 $client = Join-Path $package KrillUsage
 New-Item -ItemType Directory -Force "$client/src" | Out-Null
 function Check([string] $step) { if ($LASTEXITCODE -ne 0) { throw "$step failed ($LASTEXITCODE)" } }
-$compilerPath = (Get-Command $Compiler -CommandType Application).Source
-$linkerPath = (Get-Command $Linker -CommandType Application).Source
+$compilerPath = (Get-Command $Compiler -CommandType Application -TotalCount 1 -ErrorAction Stop).Source
+$linkerPath = (Get-Command $Linker -CommandType Application -TotalCount 1 -ErrorAction Stop).Source
 Push-Location $out
 try {
     & $compilerPath /nologo /c /O2 /MT /EHsc /utf-8 /std:c++14 /D_WIN32_WINNT=0x0601 /FoPlugin.obj "$PSScriptRoot/Plugin.cpp"
