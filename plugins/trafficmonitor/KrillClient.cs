@@ -21,6 +21,7 @@ internal static class KrillClient {
         };
         start.EnvironmentVariables.Remove("NODE_OPTIONS");
         start.EnvironmentVariables.Remove("NODE_PATH");
+        start.EnvironmentVariables.Remove("NODE_TLS_REJECT_UNAUTHORIZED");
         using (var p = Process.Start(start)) {
             var output = p.StandardOutput.ReadToEndAsync();
             byte[] input = Utf8.GetBytes(new JavaScriptSerializer().Serialize(request));

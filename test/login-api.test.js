@@ -39,6 +39,7 @@ test("password login POSTs only to official Krill HTTPS endpoint and extracts da
     assert.equal(calls.length, 1);
     assert.equal(calls[0].url, "https://www.krill-code.com/api/auth/login");
     assert.equal(calls[0].options.method, "POST");
+    assert.equal(calls[0].options.rejectUnauthorized, true);
     assert.deepEqual(JSON.parse(calls[0].body), { email: "user@example.com", password: "p@ss word" });
     assert.equal(calls[0].options.headers.Authorization, undefined);
   });
@@ -61,8 +62,9 @@ test("login rejects redirects, incorrect response, TOTP and Cloudflare challenge
 });
 
 test("subscription business code 401 explicitly reports expired JWT", async () => {
-  await fakeNetwork([{ body: JSON.stringify({ success: false, code: "401" }) }], async () => {
+  await fakeNetwork([{ body: JSON.stringify({ success: false, code: "401" }) }], async (calls) => {
     await assert.rejects(fetchSubscription("jwt"), e => e.code === "UNAUTHORIZED");
+    assert.equal(calls[0].options.rejectUnauthorized, true);
   });
 });
 

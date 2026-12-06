@@ -82,7 +82,8 @@ function requestText(url, { method = "GET", jwt = null, body = null, timeoutMs =
     };
     let req;
     try {
-      req = https.request(url, { method, headers }, (response) => {
+      // Enforce server verification even if the parent disables Node’s TLS default.
+      req = https.request(url, { method, headers, rejectUnauthorized: true }, (response) => {
         const chunks = [];
         let bytes = 0;
         const maxBytes = 2 * 1024 * 1024;

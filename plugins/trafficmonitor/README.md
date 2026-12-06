@@ -27,4 +27,4 @@ powershell -ExecutionPolicy Bypass -File plugins/trafficmonitor/build.ps1
 
 安装包位于 `plugins/trafficmonitor/build/KrillUsage-TrafficMonitor-0.1.3-x64.zip`。构建脚本将 VS Code 扩展的 `api`、`model`、`format`、`constants`、`jwt` 模块复制到独立插件包中。运行时 DLL 通过独立客户端调用这些模块。
 
-接口文件来自 TrafficMonitor V1.85.1（提交 `78cc52827cc63cbd55defcfe26eccf4f605bd5c8`）的 `include/PluginInterface.h`，随附上游许可证 `sdk/LICENSE`。本项目的许可证见仓库根目录 `LICENSE` 与 `NOTICE`。
+插件接口 v6 取自 TrafficMonitor 作者维护的 [TrafficMonitorPlugins SDK](https://github.com/zhongyang219/TrafficMonitorPlugins/blob/570888a3ea2633a61355a9bd90705c812fee2610/include/PluginInterface.h)，与目标宿主 V1.85.1 的接口文件逐字节一致。SDK 的 [MIT 版权及许可](https://github.com/zhongyang219/TrafficMonitorPlugins/blob/570888a3ea2633a61355a9bd90705c812fee2610/LICENSE) 随源码和 ZIP 保留；本项目许可证见根目录 `LICENSE` 与 `NOTICE`。插件包不包含 TrafficMonitor 主程序。

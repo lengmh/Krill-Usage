@@ -4,3 +4,5 @@ node_modules/
 *.vsix
 *.log
 .DS_Store
+
+/plugins/trafficmonitor/build/

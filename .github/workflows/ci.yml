@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/trafficmonitor-pr11]
   pull_request:
   workflow_dispatch:
 
@@ -52,3 +52,35 @@ jobs:
         run: xvfb-run -a npm run test:host
         env:
           VSCODE_VERSION: ${{ matrix.vscode }}
+
+  trafficmonitor-windows:
+    name: TrafficMonitor x64 build and smoke test
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Build package, test worker, and load the DLL
+        shell: pwsh
+        run: |
+          $node = Join-Path $env:ProgramFiles 'nodejs/node.exe'
+          if (!(Test-Path $node)) {
+            New-Item -ItemType Directory -Path (Split-Path $node) -Force | Out-Null
+            Copy-Item (Get-Command node.exe -CommandType Application).Source $node
+          }
+          $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'MSVC x64 toolchain not found' }
+          $batch = Join-Path $env:RUNNER_TEMP 'krill-trafficmonitor-build.cmd'
+          @"
+          @echo off
+          call "$vs\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b 1
+          powershell -NoProfile -ExecutionPolicy Bypass -File plugins/trafficmonitor/build.ps1 || exit /b 1
+          node --test plugins/trafficmonitor/worker.test.cjs || exit /b 1
+          powershell -NoProfile -ExecutionPolicy Bypass -File plugins/trafficmonitor/smoke.ps1 || exit /b 1
+          "@ | Set-Content -Path $batch -Encoding ascii
+          cmd.exe /d /c $batch
+          if ($LASTEXITCODE -ne 0) { throw "TrafficMonitor validation failed ($LASTEXITCODE)" }
