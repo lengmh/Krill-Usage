@@ -1,6 +1,7 @@
 "use strict";
 
 const https = require("node:https");
+const { version, krillUserAgent = "Krill-Usage-VSCode" } = require("../package.json");
 const { API_URL, LOGIN_URL } = require("./constants");
 const { normalizeResponse } = require("./model");
 const { sanitizeJwt } = require("./jwt");
@@ -63,7 +64,7 @@ function requestText(url, { method = "GET", jwt = null, body = null, timeoutMs =
     const encoded = body === null ? null : Buffer.from(JSON.stringify(body), "utf8");
     const headers = {
       Accept: "application/json",
-      "User-Agent": `Krill-Usage-VSCode/${require("../package.json").version}`
+      "User-Agent": `${krillUserAgent}/${version}`
     };
     if (jwt) headers.Authorization = `Bearer ${jwt}`;
     if (encoded) {
