@@ -5,7 +5,8 @@
 #include "sdk/PluginInterface.h"
 
 int wmain(int argc, wchar_t** argv) {
-    if (argc != 2) return 1;
+    const bool testCooldown = argc == 3 && std::wstring(argv[2]) == L"cooldown";
+    if (argc != 2 && !testCooldown) return 1;
     HMODULE dll = LoadLibraryW(argv[1]);
     if (!dll) {
         std::cerr << "LoadLibrary failed: " << GetLastError() << '\n';
@@ -16,6 +17,26 @@ int wmain(int argc, wchar_t** argv) {
     if (!plugin || plugin->GetAPIVersion() != 6 || plugin->GetItem(1) != nullptr) return 3;
     auto item = plugin->GetItem(0);
     if (!item || std::wstring(item->GetItemId()) != L"lengmh.krill-usage.quota") return 4;
+    if (testCooldown) {
+        auto waitFor = [&](const wchar_t* expected) {
+            for (int i = 0; i < 100; ++i) {
+                plugin->DataRequired();
+                if (std::wstring(item->GetItemValueText()) == expected) return true;
+                Sleep(50);
+            }
+            return false;
+        };
+        if (!waitFor(L"rate limited")) return 8;
+        item->OnMouseEvent(IPluginItem::MT_LCLICKED, 0, 0, nullptr, 0);
+        if (std::wstring(item->GetItemValueText()) != L"rate limited") return 9;
+        plugin->ShowOptionsDialog(nullptr);
+        if (!waitFor(L"new account")) {
+            std::cerr << "Previous account's cooldown blocked the new account refresh\n";
+            return 10;
+        }
+        std::cout << "Previous account cooldown does not block refresh after credentials change\n";
+        return 0;
+    }
     bool refreshed = false;
     for (int i = 0; i < 250; ++i) {
         plugin->DataRequired();

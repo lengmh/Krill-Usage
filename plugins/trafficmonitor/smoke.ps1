@@ -77,6 +77,14 @@ exports.fetchSubscription = async (token) => {
         $env:NODE_TLS_REJECT_UNAUTHORIZED = '0'
         & $probe $dll
         if ($LASTEXITCODE -ne 0) { throw "ABI/render probe failed ($LASTEXITCODE)" }
+
+        # Exercise the DLL's account-change state machine without driving WinForms.
+        # Swap in a deterministic fake helper only in the disposable extracted copy.
+        $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+        & $csc /nologo /platform:x64 /target:winexe "/out:$client/KrillClient.exe" "$PSScriptRoot/smoke-cooldown.cs"
+        if ($LASTEXITCODE -ne 0) { throw "Cooldown fixture compilation failed ($LASTEXITCODE)" }
+        & $probe $dll cooldown
+        if ($LASTEXITCODE -ne 0) { throw "Cooldown probe failed ($LASTEXITCODE)" }
     } finally { Pop-Location }
 } finally {
     if ($hostProcess -and !$hostProcess.HasExited) {

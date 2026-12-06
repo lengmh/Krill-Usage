@@ -245,7 +245,7 @@ public:
             options.reset();
             countdown = countdownEnabled();
             if (result == 1) { // Account changed. Discard any old account's pending reply and display.
-                process.reset(); reader.reset(); resetEpoch = 0; next = 0;
+                process.reset(); reader.reset(); resetEpoch = 0; next = 0; retryAllowed = 0;
                 value = L"待刷新"; detail = L"账户已更新。";
             }
         }
