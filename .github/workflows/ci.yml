@@ -80,7 +80,7 @@ jobs:
           call "$vs\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b 1
           powershell -NoProfile -ExecutionPolicy Bypass -File plugins/trafficmonitor/build.ps1 || exit /b 1
           node --test plugins/trafficmonitor/worker.test.cjs || exit /b 1
-          powershell -NoProfile -ExecutionPolicy Bypass -File plugins/trafficmonitor/smoke.ps1 || exit /b 1
+          pwsh -NoProfile -ExecutionPolicy Bypass -File plugins/trafficmonitor/smoke.ps1 || exit /b 1
           "@ | Set-Content -Path $batch -Encoding ascii
           cmd.exe /d /c $batch
           if ($LASTEXITCODE -ne 0) { throw "TrafficMonitor validation failed ($LASTEXITCODE)" }

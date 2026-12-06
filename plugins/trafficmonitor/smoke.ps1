@@ -44,7 +44,7 @@ exports.fetchSubscription = async (token) => {
   ] };
 };
 '@ | Set-Content -LiteralPath "$client/src/api.js" -Encoding ascii
-    Add-Type -AssemblyName System.Security
+    Add-Type -AssemblyName System.Security.Cryptography.ProtectedData
     New-Item -ItemType Directory -Path (Split-Path $token) -Force | Out-Null
     $protected = [Security.Cryptography.ProtectedData]::Protect(
         [Text.Encoding]::UTF8.GetBytes('krill-ci-synthetic'), $null,
