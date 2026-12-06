@@ -81,7 +81,9 @@ exports.fetchSubscription = async (token) => {
         # Exercise the DLL's account-change state machine without driving WinForms.
         # Swap in a deterministic fake helper only in the disposable extracted copy.
         $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-        & $csc /nologo /platform:x64 /target:winexe "/out:$client/KrillClient.exe" "$PSScriptRoot/smoke-cooldown.cs"
+        $fixtureSource = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'smoke-cooldown.cs'))
+        $fixtureOutput = [IO.Path]::GetFullPath((Join-Path $client 'KrillClient.exe'))
+        & $csc /nologo /platform:x64 /target:winexe "/out:$fixtureOutput" $fixtureSource
         if ($LASTEXITCODE -ne 0) { throw "Cooldown fixture compilation failed ($LASTEXITCODE)" }
         & $probe $dll cooldown
         if ($LASTEXITCODE -ne 0) { throw "Cooldown probe failed ($LASTEXITCODE)" }
