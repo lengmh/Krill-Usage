@@ -101,6 +101,10 @@ class Plugin final : public ITMPlugin, public IPluginItem {
         if (!countdown || resetEpoch <= 0 || split == std::wstring::npos) return value;
         return value.substr(0, split + 1) + L"Reset in " + remainingTime(resetEpoch - std::time(nullptr));
     }
+    std::wstring manualRefreshRows;
+    bool showingManualRefresh() const { return process.value && !manualRefreshRows.empty(); }
+    std::wstring visibleRows() const { return showingManualRefresh() ? L"刷新中" : displayValue(); }
+
     bool drawingTaskbar = true;
     int taskbarHeight = 0;
     COLORREF textColor = CLR_INVALID;
@@ -134,8 +138,9 @@ class Plugin final : public ITMPlugin, public IPluginItem {
         detail = reply.substr(second + 1);
         next = now + seconds * 1000;
     }
-    void startRefresh(ULONGLONG now) {
-        value = L"刷新中"; detail = L"正在读取 Krill 额度。";
+    void startRefresh(ULONGLONG now, bool manual) {
+        // Measure the previous rows while painting the manual progress message.
+        manualRefreshRows = manual ? displayValue() : std::wstring();
         started = now;
         if (!launch(false, process, reader)) { reader.reset(); failed(now); }
     }
@@ -144,7 +149,7 @@ public:
         if (type != MT_LCLICKED) return 0;
         Guard guard(lock);
         const ULONGLONG now = GetTickCount64();
-        if (!process.value && !options.value && now >= retryAllowed) startRefresh(now);
+        if (!process.value && !options.value && now >= retryAllowed) startRefresh(now, true);
         return 1;
     }
     IPluginItem* GetItem(int index) override { return index == 0 ? this : nullptr; }
@@ -161,7 +166,7 @@ public:
         int height;
         {
             Guard guard(lock);
-            rows = displayValue();
+            rows = showingManualRefresh() ? manualRefreshRows : displayValue();
             height = taskbarHeight;
         }
         const int saved = SaveDC(dc);
@@ -189,7 +194,7 @@ public:
         COLORREF color;
         {
             Guard guard(lock);
-            rows = displayValue();
+            rows = visibleRows();
             color = textColor;
             if (drawingTaskbar) taskbarHeight = h;
         }
@@ -216,16 +221,16 @@ public:
         if (compact) DeleteObject(compact);
     }
     const wchar_t* GetInfo(PluginInfoIndex index) override {
-        static const wchar_t* const info[] = { L"Krill Usage", L"Krill 套餐额度与账户余额", L"Krill Usage contributors", L"2026 Krill Usage contributors", L"0.1.3", L"https://github.com/lengmh/Krill-Usage" };
+        static const wchar_t* const info[] = { L"Krill Usage", L"Krill 套餐额度与账户余额", L"Krill Usage contributors", L"2026 Krill Usage contributors", L"0.1.4", L"https://github.com/lengmh/Krill-Usage" };
         return index >= 0 && index < TMI_MAX ? info[index] : L"";
     }
     const wchar_t* GetItemValueText() const override {
         thread_local std::wstring copy;
-        Guard guard(lock); copy = displayValue(); return copy.c_str();
+        Guard guard(lock); copy = visibleRows(); return copy.c_str();
     }
     const wchar_t* GetTooltipInfo() override {
         thread_local std::wstring copy;
-        Guard guard(lock); copy = detail; return copy.c_str();
+        Guard guard(lock); copy = showingManualRefresh() ? L"正在读取 Krill 额度。" : detail; return copy.c_str();
     }
     OptionReturn ShowOptionsDialog(void*) override {
         Guard guard(lock);
@@ -260,7 +265,7 @@ public:
             if (code == 0) receive(now); else failed(now);
             reader.reset(); return;
         }
-        if (now >= next && now >= retryAllowed) startRefresh(now);
+        if (now >= next && now >= retryAllowed) startRefresh(now, false);
     }
 };
 }
