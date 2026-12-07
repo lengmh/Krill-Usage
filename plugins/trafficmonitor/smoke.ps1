@@ -87,6 +87,21 @@ exports.fetchSubscription = async (token) => {
         if ($LASTEXITCODE -ne 0) { throw "Cooldown fixture compilation failed ($LASTEXITCODE)" }
         & $probe $dll cooldown
         if ($LASTEXITCODE -ne 0) { throw "Cooldown probe failed ($LASTEXITCODE)" }
+
+        & $csc /nologo /platform:x64 /target:winexe "/out:$fixtureOutput" "$PSScriptRoot/smoke-refresh.cs"
+        if ($LASTEXITCODE -ne 0) { throw "Refresh fixture compilation failed ($LASTEXITCODE)" }
+        try {
+            foreach ($mode in 'auto','manual') {
+                $phaseDir = Join-Path $root $mode
+                New-Item -ItemType Directory $phaseDir | Out-Null
+                $env:KRILL_SMOKE_REFRESH_DIR = $phaseDir
+                $env:KRILL_SMOKE_REFRESH_MODE = $mode
+                & $probe $dll $mode $phaseDir
+                if ($LASTEXITCODE -ne 0) { throw "$mode refresh probe failed ($LASTEXITCODE)" }
+            }
+        } finally {
+            Remove-Item Env:KRILL_SMOKE_REFRESH_DIR, Env:KRILL_SMOKE_REFRESH_MODE -ErrorAction SilentlyContinue
+        }
     } finally { Pop-Location }
 } finally {
     if ($hostProcess -and !$hostProcess.HasExited) {
