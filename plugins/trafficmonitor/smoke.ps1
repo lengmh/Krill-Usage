@@ -88,7 +88,8 @@ exports.fetchSubscription = async (token) => {
         & $probe $dll cooldown
         if ($LASTEXITCODE -ne 0) { throw "Cooldown probe failed ($LASTEXITCODE)" }
 
-        & $csc /nologo /platform:x64 /target:winexe "/out:$fixtureOutput" "$PSScriptRoot/smoke-refresh.cs"
+        $refreshSource = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'smoke-refresh.cs'))
+        & $csc /nologo /platform:x64 /target:winexe "/out:$fixtureOutput" $refreshSource
         if ($LASTEXITCODE -ne 0) { throw "Refresh fixture compilation failed ($LASTEXITCODE)" }
         try {
             foreach ($mode in 'auto','manual') {
