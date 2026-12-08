@@ -19,11 +19,11 @@ try {
     $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
     & $csc /nologo /codepage:65001 /platform:x64 /target:winexe /optimize+ "/out:$client\KrillClient.exe" /r:System.Security.dll /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll "$PSScriptRoot\KrillClient.cs"
     Check 'Client compilation'
-    [IO.File]::WriteAllText("$client/package.json", '{"name":"krill-usage-trafficmonitor","version":"0.1.3","krillUserAgent":"Krill-Usage-TrafficMonitor"}')
+    [IO.File]::WriteAllText("$client/package.json", '{"name":"krill-usage-trafficmonitor","version":"0.1.4","krillUserAgent":"Krill-Usage-TrafficMonitor"}')
     Copy-Item "$PSScriptRoot/worker.cjs", "$root/LICENSE", "$root/NOTICE" $client
     Copy-Item "$PSScriptRoot/sdk/LICENSE" "$client/TrafficMonitor-SDK-LICENSE.txt"
     foreach ($file in 'api','model','format','constants','jwt') { Copy-Item "$root/src/$file.js" "$client/src" }
     Copy-Item "$PSScriptRoot/README.md" $out
-    Compress-Archive -Path $package,"$out/README.md" -DestinationPath "$out/KrillUsage-TrafficMonitor-0.1.3-x64.zip" -Force
+    Compress-Archive -Path $package,"$out/README.md" -DestinationPath "$out/KrillUsage-TrafficMonitor-0.1.4-x64.zip" -Force
 } finally { Pop-Location }
-Write-Output "$out/KrillUsage-TrafficMonitor-0.1.3-x64.zip"
+Write-Output "$out/KrillUsage-TrafficMonitor-0.1.4-x64.zip"

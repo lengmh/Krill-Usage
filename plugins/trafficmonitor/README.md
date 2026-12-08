@@ -5,7 +5,7 @@
 ## 安装与登录
 
 1. 准备 64 位 TrafficMonitor（目标版本 1.85.1）、.NET Framework 4.8 和安装在 `%ProgramFiles%\nodejs\node.exe` 的 64 位 Node.js 22 或更高版本。
-2. 退出 TrafficMonitor，将 `KrillUsage-TrafficMonitor-0.1.3-x64.zip` 内 `plugins` 目录的内容复制到 `TrafficMonitor.exe` 同级的 `plugins` 目录。确认 `plugins\KrillUsage.dll` 和 `plugins\KrillUsage\KrillClient.exe` 同时存在。
+2. 退出 TrafficMonitor，将 `KrillUsage-TrafficMonitor-0.1.4-x64.zip` 内 `plugins` 目录的内容复制到 `TrafficMonitor.exe` 同级的 `plugins` 目录。确认 `plugins\KrillUsage.dll` 和 `plugins\KrillUsage\KrillClient.exe` 同时存在。
 3. 启动 TrafficMonitor，右键进入「其他功能 → 插件管理」，选中 **Krill Usage** 并打开「选项」。用邮箱密码登录，或选择「输入 JWT」粘贴 `krill_jwt`。保存后插件会自动查询。
 4. 在任务栏窗口右键的「显示项目」中勾选 **Krill 额度**。主窗口需使用支持该插件项目的皮肤。
 
@@ -25,6 +25,6 @@
 powershell -ExecutionPolicy Bypass -File plugins/trafficmonitor/build.ps1
 ```
 
-安装包位于 `plugins/trafficmonitor/build/KrillUsage-TrafficMonitor-0.1.3-x64.zip`。构建脚本将 VS Code 扩展的 `api`、`model`、`format`、`constants`、`jwt` 模块复制到独立插件包中。运行时 DLL 通过独立客户端调用这些模块。
+安装包位于 `plugins/trafficmonitor/build/KrillUsage-TrafficMonitor-0.1.4-x64.zip`。构建脚本将 VS Code 扩展的 `api`、`model`、`format`、`constants`、`jwt` 模块复制到独立插件包中。运行时 DLL 通过独立客户端调用这些模块。
 
 插件接口 v6 取自 TrafficMonitor 作者维护的 [TrafficMonitorPlugins SDK](https://github.com/zhongyang219/TrafficMonitorPlugins/blob/570888a3ea2633a61355a9bd90705c812fee2610/include/PluginInterface.h)，与目标宿主 V1.85.1 的接口文件逐字节一致。SDK 的 [MIT 版权及许可](https://github.com/zhongyang219/TrafficMonitorPlugins/blob/570888a3ea2633a61355a9bd90705c812fee2610/LICENSE) 随源码和 ZIP 保留；本项目许可证见根目录 `LICENSE` 与 `NOTICE`。插件包不包含 TrafficMonitor 主程序。

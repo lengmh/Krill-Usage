@@ -24,7 +24,7 @@ try {
     }
     Expand-Archive -LiteralPath $archive -DestinationPath $root
     $hostDir = Join-Path $root TrafficMonitor
-    Expand-Archive -LiteralPath "$build/KrillUsage-TrafficMonitor-0.1.3-x64.zip" -DestinationPath $hostDir
+    Expand-Archive -LiteralPath "$build/KrillUsage-TrafficMonitor-0.1.4-x64.zip" -DestinationPath $hostDir
     $pluginDir = Join-Path $hostDir plugins
     $client = Join-Path $pluginDir KrillUsage
     if ((Get-Content "$client/TrafficMonitor-SDK-LICENSE.txt" -Raw) -notmatch '^MIT License') {
